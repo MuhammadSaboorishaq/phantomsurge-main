@@ -15,13 +15,14 @@ import testimonials from './routes/testimonials'
 import contacts from './routes/contacts'
 import settings from './routes/settings'
 import upload from './routes/upload'
+import bot from './routes/bot'
 
 const app = new Hono()
 
 // ── Global middleware ─────────────────────────────────────────────
 
 app.use('*', logger())
-app.use('*', secureHeaders())
+app.use('*', secureHeaders({ referrerPolicy: 'strict-origin-when-cross-origin' }))
 app.use(
   '/api/*',
   cors({
@@ -41,6 +42,7 @@ app.route('/api/testimonials', testimonials)
 app.route('/api/contacts', contacts)
 app.route('/api/settings', settings)
 app.route('/api/upload', upload)
+app.route('/api/bot', bot)
 
 // Health check
 app.get('/api/health', (c) => c.json({ status: 'ok', timestamp: new Date().toISOString() }))
