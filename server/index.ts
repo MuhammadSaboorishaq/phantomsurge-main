@@ -32,6 +32,13 @@ app.use(
   }),
 )
 
+// Log the underlying driver error (e.g. connection refused, access denied); Drizzle wraps it in `cause`.
+app.onError((err, c) => {
+  const cause = err.cause as { code?: string; message?: string } | undefined
+  console.error(`[error] ${c.req.method} ${c.req.path}: ${err.message.split('\n')[0]}`, cause ? `| cause: ${cause.code ?? ''} ${cause.message ?? ''}` : '')
+  return c.json({ error: 'Internal Server Error' }, 500)
+})
+
 // ── API routes ────────────────────────────────────────────────────
 
 app.route('/api/auth', auth)
