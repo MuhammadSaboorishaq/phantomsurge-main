@@ -1,47 +1,64 @@
 import {
-  pgTable,
-  text,
-  integer,
-  boolean,
-  timestamp,
-  json,
+  mysqlTable,
   varchar,
-  real,
-} from 'drizzle-orm/pg-core'
+  text,
+  mediumtext,
+  int,
+  boolean,
+  datetime,
+  customType,
+} from 'drizzle-orm/mysql-core'
+
+// Works on MySQL and MariaDB. Long-text columns can't have DB-level defaults in MySQL,
+// so their defaults are applied by Drizzle on insert ($defaultFn).
+
+// MariaDB stores JSON as LONGTEXT and returns it as a string; MySQL returns parsed objects.
+const jsonCol = <T>(name: string) =>
+  customType<{ data: T; driverData: string }>({
+    dataType: () => 'json',
+    toDriver: (value) => JSON.stringify(value),
+    fromDriver: (value) => (typeof value === 'string' ? JSON.parse(value) : value) as T,
+  })(name)
+
+const id = () => varchar('id', { length: 64 }).primaryKey()
+const shortText = (name: string) => varchar(name, { length: 255 })
+const longText = (name: string) => text(name).notNull().$defaultFn(() => '')
+const createdAt = (name = 'created_at') =>
+  datetime(name, { mode: 'date', fsp: 3 }).notNull().$defaultFn(() => new Date())
 
 // ── Services ──────────────────────────────────────────────────────
 
-export const services = pgTable('services', {
-  id: text('id').primaryKey(),
+export const services = mysqlTable('services', {
+  id: id(),
   number: varchar('number', { length: 10 }).notNull(),
   title: text('title').notNull(),
-  shortDescription: text('short_description').notNull().default(''),
-  longDescription: text('long_description').notNull().default(''),
-  icon: text('icon').notNull().default('Sparkles'),
+  shortDescription: longText('short_description'),
+  longDescription: longText('long_description'),
+  icon: shortText('icon').notNull().default('Sparkles'),
   image: text('image'),
   enabled: boolean('enabled').notNull().default(true),
-  order: integer('sort_order').notNull().default(0),
+  order: int('sort_order').notNull().default(0),
 })
 
 // ── Portfolio ─────────────────────────────────────────────────────
 
-export const portfolio = pgTable('portfolio', {
-  id: text('id').primaryKey(),
+export const portfolio = mysqlTable('portfolio', {
+  id: id(),
   title: text('title').notNull(),
-  slug: text('slug').notNull().unique(),
+  slug: shortText('slug').notNull().unique(),
   category: text('category').notNull(),
   client: text('client'),
-  year: integer('year').notNull(),
-  shortDescription: text('short_description').notNull().default(''),
-  longDescription: text('long_description').notNull().default(''),
-  thumbnail: text('thumbnail').notNull().default(''),
-  heroImage: text('hero_image').notNull().default(''),
-  gallery: json('gallery').$type<{ id: string; url: string; kind: 'image' | 'video'; caption?: string }[]>().notNull().default([]),
+  year: int('year').notNull(),
+  shortDescription: longText('short_description'),
+  longDescription: longText('long_description'),
+  thumbnail: longText('thumbnail'),
+  heroImage: longText('hero_image'),
+  gallery: jsonCol<{ id: string; url: string; kind: 'image' | 'video'; caption?: string }[]>('gallery').notNull().$defaultFn(() => []),
   videoUrl: text('video_url'),
   youtubeUrl: text('youtube_url'),
   vimeoUrl: text('vimeo_url'),
-  technologies: json('technologies').$type<string[]>().notNull().default([]),
-  services: json('services_used').$type<string[]>().notNull().default([]),
+  technologies: jsonCol<string[]>('technologies').notNull().$defaultFn(() => []),
+  services: jsonCol<string[]>('services_used').notNull().$defaultFn(() => []),
   challenge: text('challenge'),
   solution: text('solution'),
   results: text('results'),
@@ -50,97 +67,97 @@ export const portfolio = pgTable('portfolio', {
   caseStudyUrl: text('case_study_url'),
   featured: boolean('featured').notNull().default(false),
   published: boolean('published').notNull().default(false),
-  order: integer('sort_order').notNull().default(0),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  order: int('sort_order').notNull().default(0),
+  createdAt: createdAt(),
+  updatedAt: createdAt('updated_at'),
 })
 
 // ── Team ──────────────────────────────────────────────────────────
 
-export const team = pgTable('team', {
-  id: text('id').primaryKey(),
+export const team = mysqlTable('team', {
+  id: id(),
   name: text('name').notNull(),
-  role: text('role').notNull().default(''),
-  department: text('department').notNull().default(''),
-  bio: text('bio').notNull().default(''),
+  role: longText('role'),
+  department: longText('department'),
+  bio: longText('bio'),
   avatar: text('avatar'),
-  social: json('social').$type<{ linkedin?: string; twitter?: string; github?: string; website?: string }>().notNull().default({}),
+  social: jsonCol<{ linkedin?: string; twitter?: string; github?: string; website?: string }>('social').notNull().$defaultFn(() => ({})),
   featured: boolean('featured').notNull().default(false),
   published: boolean('published').notNull().default(true),
-  order: integer('sort_order').notNull().default(0),
+  order: int('sort_order').notNull().default(0),
 })
 
 // ── Testimonials ──────────────────────────────────────────────────
 
-export const testimonials = pgTable('testimonials', {
-  id: text('id').primaryKey(),
+export const testimonials = mysqlTable('testimonials', {
+  id: id(),
   name: text('name').notNull(),
-  role: text('role').notNull().default(''),
-  company: text('company').notNull().default(''),
+  role: longText('role'),
+  company: longText('company'),
   avatar: text('avatar'),
-  quote: text('quote').notNull().default(''),
-  rating: integer('rating').notNull().default(5),
+  quote: longText('quote'),
+  rating: int('rating').notNull().default(5),
   published: boolean('published').notNull().default(true),
   featured: boolean('featured').notNull().default(false),
-  order: integer('sort_order').notNull().default(0),
+  order: int('sort_order').notNull().default(0),
 })
 
 // ── Blog ──────────────────────────────────────────────────────────
 
-export const blogPosts = pgTable('blog_posts', {
-  id: text('id').primaryKey(),
+export const blogPosts = mysqlTable('blog_posts', {
+  id: id(),
   title: text('title').notNull(),
-  slug: text('slug').notNull().unique(),
-  excerpt: text('excerpt').notNull().default(''),
-  content: text('content').notNull().default(''),
-  coverImage: text('cover_image').notNull().default(''),
-  author: text('author').notNull().default('Phantom Surge Studios'),
-  category: text('category').notNull().default('Studio Notes'),
-  tags: json('tags').$type<string[]>().notNull().default([]),
-  publishedDate: timestamp('published_date', { withTimezone: true }).notNull().defaultNow(),
-  readingTime: integer('reading_time').notNull().default(1),
+  slug: shortText('slug').notNull().unique(),
+  excerpt: longText('excerpt'),
+  content: mediumtext('content').notNull().$defaultFn(() => ''),
+  coverImage: longText('cover_image'),
+  author: shortText('author').notNull().default('Phantom Surge Studios'),
+  category: shortText('category').notNull().default('Studio Notes'),
+  tags: jsonCol<string[]>('tags').notNull().$defaultFn(() => []),
+  publishedDate: createdAt('published_date'),
+  readingTime: int('reading_time').notNull().default(1),
   featured: boolean('featured').notNull().default(false),
   published: boolean('published').notNull().default(false),
 })
 
 // ── Contact Messages ──────────────────────────────────────────────
 
-export const contactMessages = pgTable('contact_messages', {
-  id: text('id').primaryKey(),
+export const contactMessages = mysqlTable('contact_messages', {
+  id: id(),
   name: text('name').notNull(),
   email: text('email').notNull(),
   company: text('company'),
   projectType: text('project_type').notNull(),
   budget: text('budget').notNull(),
   message: text('message').notNull(),
-  status: text('status').notNull().default('new'),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  status: shortText('status').notNull().default('new'),
+  createdAt: createdAt(),
 })
 
 // ── Admin Users ───────────────────────────────────────────────────
 
-export const adminUsers = pgTable('admin_users', {
-  id: text('id').primaryKey(),
+export const adminUsers = mysqlTable('admin_users', {
+  id: id(),
   name: text('name').notNull(),
-  email: text('email').notNull().unique(),
+  email: shortText('email').notNull().unique(),
   passwordHash: text('password_hash').notNull(),
-  role: text('role').notNull().default('editor'),
+  role: shortText('role').notNull().default('editor'),
   avatar: text('avatar'),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  createdAt: createdAt(),
 })
 
 // ── Site Settings (singleton — always one row, id = 'default') ───
 
-export const siteSettings = pgTable('site_settings', {
-  id: text('id').primaryKey().default('default'),
-  data: json('data').$type<Record<string, unknown>>().notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+export const siteSettings = mysqlTable('site_settings', {
+  id: varchar('id', { length: 64 }).primaryKey().default('default'),
+  data: jsonCol<Record<string, unknown>>('data').notNull(),
+  updatedAt: createdAt('updated_at'),
 })
 
 // ── Theme Settings (singleton — always one row, id = 'default') ──
 
-export const themeSettings = pgTable('theme_settings', {
-  id: text('id').primaryKey().default('default'),
-  data: json('data').$type<Record<string, unknown>>().notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+export const themeSettings = mysqlTable('theme_settings', {
+  id: varchar('id', { length: 64 }).primaryKey().default('default'),
+  data: jsonCol<Record<string, unknown>>('data').notNull(),
+  updatedAt: createdAt('updated_at'),
 })

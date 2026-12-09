@@ -1,23 +1,18 @@
 import 'dotenv/config'
 import bcrypt from 'bcryptjs'
-import { neon } from '@neondatabase/serverless'
-import { drizzle } from 'drizzle-orm/neon-http'
-import * as schema from './schema'
+import { db, schema } from './index'
 
 /**
  * Seeds the database with initial data. Run once after first migration:
  *   npx tsx server/db/seed.ts
  *
- * This mirrors src/data/seed.ts but writes to Postgres instead of localStorage.
+ * This mirrors src/data/seed.ts but writes to the database instead of localStorage.
  * It creates the admin user and inserts the demo site/theme settings.
  * It does NOT seed portfolio/blog/services/etc — those can be added from the admin UI.
  * To seed demo content too, import SEED_* from src/data/seed.ts and insert them.
  */
 
 async function main() {
-  const sql = neon(process.env.DATABASE_URL!)
-  const db = drizzle(sql, { schema })
-
   // ── Admin user ────────────────────────────────────────────────
   const email = process.env.ADMIN_EMAIL ?? 'admin@phantomsurge.studio'
   const password = process.env.ADMIN_PASSWORD ?? 'phantom2026'
@@ -25,6 +20,7 @@ async function main() {
 
   await db
     .insert(schema.adminUsers)
+    .ignore()
     .values({
       id: 'user_admin',
       name: 'Phantom Admin',
@@ -32,13 +28,13 @@ async function main() {
       passwordHash: hash,
       role: 'owner',
     })
-    .onConflictDoNothing()
 
   console.log(`Admin user seeded: ${email}`)
 
   // ── Default site settings ─────────────────────────────────────
   await db
     .insert(schema.siteSettings)
+    .ignore()
     .values({
       id: 'default',
       data: {
@@ -86,13 +82,13 @@ async function main() {
       },
       updatedAt: new Date(),
     })
-    .onConflictDoNothing()
 
   console.log('Site settings seeded')
 
   // ── Default theme settings ────────────────────────────────────
   await db
     .insert(schema.themeSettings)
+    .ignore()
     .values({
       id: 'default',
       data: {
@@ -117,14 +113,13 @@ async function main() {
       },
       updatedAt: new Date(),
     })
-    .onConflictDoNothing()
 
   console.log('Theme settings seeded')
   console.log('Done!')
   process.exit(0)
 }
 
-main().catch((err) => {
+main().then(() => process.exit(0)).catch((err) => {
   console.error('Seed failed:', err)
   process.exit(1)
 })

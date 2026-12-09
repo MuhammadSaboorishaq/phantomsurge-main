@@ -7,17 +7,17 @@ import { v4 as uuid } from 'uuid'
 const app = new Hono()
 
 app.get('/', async (c) => {
-  const rows = await db.select().from(schema.testimonials).orderBy(asc(schema.testimonials.order))
+  const rows = await db.select().from(schema.testimonials).orderBy(asc(schema.testimonials.order), asc(schema.testimonials.id))
   return c.json(rows)
 })
 
 app.get('/published', async (c) => {
-  const rows = await db.select().from(schema.testimonials).orderBy(asc(schema.testimonials.order))
+  const rows = await db.select().from(schema.testimonials).orderBy(asc(schema.testimonials.order), asc(schema.testimonials.id))
   return c.json(rows.filter((r) => r.published))
 })
 
 app.get('/featured', async (c) => {
-  const rows = await db.select().from(schema.testimonials).orderBy(asc(schema.testimonials.order))
+  const rows = await db.select().from(schema.testimonials).orderBy(asc(schema.testimonials.order), asc(schema.testimonials.id))
   return c.json(rows.filter((r) => r.published && r.featured))
 })
 

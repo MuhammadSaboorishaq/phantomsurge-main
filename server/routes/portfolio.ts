@@ -13,17 +13,17 @@ function slugify(value: string): string {
 // ── Public ────────────────────────────────────────────────────────
 
 app.get('/', async (c) => {
-  const rows = await db.select().from(schema.portfolio).orderBy(asc(schema.portfolio.order))
+  const rows = await db.select().from(schema.portfolio).orderBy(asc(schema.portfolio.order), asc(schema.portfolio.createdAt))
   return c.json(rows.map(toApi))
 })
 
 app.get('/published', async (c) => {
-  const rows = await db.select().from(schema.portfolio).orderBy(asc(schema.portfolio.order))
+  const rows = await db.select().from(schema.portfolio).orderBy(asc(schema.portfolio.order), asc(schema.portfolio.createdAt))
   return c.json(rows.filter((r) => r.published).map(toApi))
 })
 
 app.get('/featured', async (c) => {
-  const rows = await db.select().from(schema.portfolio).orderBy(asc(schema.portfolio.order))
+  const rows = await db.select().from(schema.portfolio).orderBy(asc(schema.portfolio.order), asc(schema.portfolio.createdAt))
   return c.json(rows.filter((r) => r.published && r.featured).map(toApi))
 })
 

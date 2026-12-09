@@ -1,7 +1,5 @@
 import 'dotenv/config'
-import { neon } from '@neondatabase/serverless'
-import { drizzle } from 'drizzle-orm/neon-http'
-import * as schema from './schema'
+import { db, schema } from './index'
 import {
   SEED_SERVICES,
   SEED_PORTFOLIO,
@@ -11,14 +9,9 @@ import {
 } from '../../src/data/seed'
 
 async function main() {
-  const url = process.env.DATABASE_URL ?? process.env.POSTGRES_URL
-  if (!url) throw new Error('DATABASE_URL or POSTGRES_URL required')
-  const sql = neon(url)
-  const db = drizzle(sql, { schema })
-
   // Services
   for (const s of SEED_SERVICES) {
-    await db.insert(schema.services).values({
+    await db.insert(schema.services).ignore().values({
       id: s.id,
       number: s.number,
       title: s.title,
@@ -27,13 +20,13 @@ async function main() {
       icon: s.icon,
       enabled: s.enabled,
       order: s.order,
-    }).onConflictDoNothing()
+    })
   }
   console.log(`Seeded ${SEED_SERVICES.length} services`)
 
   // Portfolio
   for (const p of SEED_PORTFOLIO) {
-    await db.insert(schema.portfolio).values({
+    await db.insert(schema.portfolio).ignore().values({
       id: p.id,
       title: p.title,
       slug: p.slug,
@@ -57,13 +50,13 @@ async function main() {
       order: p.order ?? 0,
       createdAt: p.createdAt ? new Date(p.createdAt) : new Date(),
       updatedAt: p.updatedAt ? new Date(p.updatedAt) : new Date(),
-    }).onConflictDoNothing()
+    })
   }
   console.log(`Seeded ${SEED_PORTFOLIO.length} portfolio items`)
 
   // Team
   for (const t of SEED_TEAM) {
-    await db.insert(schema.team).values({
+    await db.insert(schema.team).ignore().values({
       id: t.id,
       name: t.name,
       role: t.role,
@@ -74,13 +67,13 @@ async function main() {
       featured: t.featured ?? false,
       published: t.published ?? true,
       order: t.order ?? 0,
-    }).onConflictDoNothing()
+    })
   }
   console.log(`Seeded ${SEED_TEAM.length} team members`)
 
   // Testimonials
   for (const t of SEED_TESTIMONIALS) {
-    await db.insert(schema.testimonials).values({
+    await db.insert(schema.testimonials).ignore().values({
       id: t.id,
       name: t.name,
       role: t.role ?? '',
@@ -91,13 +84,13 @@ async function main() {
       featured: t.featured ?? false,
       published: t.published ?? true,
       order: t.order ?? 0,
-    }).onConflictDoNothing()
+    })
   }
   console.log(`Seeded ${SEED_TESTIMONIALS.length} testimonials`)
 
   // Blog
   for (const b of SEED_BLOG) {
-    await db.insert(schema.blogPosts).values({
+    await db.insert(schema.blogPosts).ignore().values({
       id: b.id,
       title: b.title,
       slug: b.slug,
@@ -111,7 +104,7 @@ async function main() {
       readingTime: b.readingTime ?? 5,
       featured: b.featured ?? false,
       published: b.published ?? true,
-    }).onConflictDoNothing()
+    })
   }
   console.log(`Seeded ${SEED_BLOG.length} blog posts`)
 
@@ -119,7 +112,7 @@ async function main() {
   process.exit(0)
 }
 
-main().catch((err) => {
+main().then(() => process.exit(0)).catch((err) => {
   console.error('Seed failed:', err)
   process.exit(1)
 })

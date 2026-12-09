@@ -7,12 +7,12 @@ import { v4 as uuid } from 'uuid'
 const app = new Hono()
 
 app.get('/', async (c) => {
-  const rows = await db.select().from(schema.services).orderBy(asc(schema.services.order))
+  const rows = await db.select().from(schema.services).orderBy(asc(schema.services.order), asc(schema.services.id))
   return c.json(rows.map(toApi))
 })
 
 app.get('/enabled', async (c) => {
-  const rows = await db.select().from(schema.services).orderBy(asc(schema.services.order))
+  const rows = await db.select().from(schema.services).orderBy(asc(schema.services.order), asc(schema.services.id))
   return c.json(rows.filter((r) => r.enabled).map(toApi))
 })
 
