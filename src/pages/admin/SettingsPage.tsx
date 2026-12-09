@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowUp, Save, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, HardDriveDownload, Save, Trash2 } from 'lucide-react'
 import { useSite } from '@/context/SiteContext'
 import { useToast } from '@/context/ToastContext'
 import { api } from '@/lib/api'
@@ -18,6 +18,7 @@ export default function SettingsPage() {
   const { show } = useToast()
   const [form, setForm] = useState<SiteSettings>(settings)
   const [cleaning, setCleaning] = useState(false)
+  const [migrating, setMigrating] = useState(false)
 
   function set<K extends keyof SiteSettings>(key: K, value: SiteSettings[K]) {
     setForm((f) => ({ ...f, [key]: value }))
@@ -269,7 +270,7 @@ export default function SettingsPage() {
           <div className="flex items-center justify-between rounded-[var(--r-control)] border border-line bg-surface/30 p-4">
             <div>
               <p className="text-sm text-text">Cleanup Unused Media</p>
-              <p className="text-xs text-faint">Scans blob storage and deletes files not referenced by any content.</p>
+              <p className="text-xs text-faint">Deletes uploaded files that no content uses. Files uploaded in the last hour are kept.</p>
             </div>
             <Button
               variant="ghost"
@@ -288,6 +289,39 @@ export default function SettingsPage() {
               }}
             >
               Run Cleanup
+            </Button>
+          </div>
+          <div className="flex items-center justify-between gap-4 rounded-[var(--r-control)] border border-line bg-surface/30 p-4">
+            <div>
+              <p className="text-sm text-text">Move Images from Vercel Blob</p>
+              <p className="text-xs text-faint">Copies every image still hosted on Vercel Blob to this server and updates all content to use the copies. Safe to run more than once.</p>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<HardDriveDownload size={13} />}
+              loading={migrating}
+              onClick={async () => {
+                setMigrating(true)
+                try {
+                  const result = await api.post<{ found: number; copied: number; alreadyCopied: number; failed: { url: string; error: string }[]; rowsUpdated: number }>('/upload/migrate-blob')
+                  if (result.found === 0) {
+                    show('No Vercel Blob images left. Everything is on this server.', 'success')
+                  } else if (result.failed.length > 0) {
+                    console.error('Images that failed to copy:', result.failed)
+                    show(`Moved ${result.found - result.failed.length} of ${result.found} images. ${result.failed.length} failed; run it again to retry.`, 'error')
+                  } else {
+                    show(`Moved ${result.found} images and updated ${result.rowsUpdated} items. Reloading…`, 'success')
+                  }
+                  // The form above still holds the old image URLs; reload so saving can't write them back.
+                  if (result.rowsUpdated > 0) setTimeout(() => window.location.reload(), 1500)
+                } catch {
+                  show('Moving images failed.', 'error')
+                }
+                setMigrating(false)
+              }}
+            >
+              Move Images
             </Button>
           </div>
         </div>

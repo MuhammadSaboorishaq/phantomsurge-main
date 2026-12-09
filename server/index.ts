@@ -16,6 +16,7 @@ import contacts from './routes/contacts'
 import settings from './routes/settings'
 import upload from './routes/upload'
 import bot from './routes/bot'
+import { contentTypeFor, readUpload } from './lib/storage'
 
 const app = new Hono()
 
@@ -46,6 +47,21 @@ app.route('/api/bot', bot)
 
 // Health check
 app.get('/api/health', (c) => c.json({ status: 'ok', timestamp: new Date().toISOString() }))
+
+// ── Uploaded media ────────────────────────────────────────────────
+
+app.get('/uploads/:name', async (c) => {
+  const name = c.req.param('name')
+  const data = await readUpload(name)
+  if (!data) return c.notFound()
+  return c.body(new Uint8Array(data), 200, {
+    'Content-Type': contentTypeFor(name),
+    // File names are unique per upload, so they never change.
+    'Cache-Control': 'public, max-age=31536000, immutable',
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+  })
+})
 
 // ── Serve Vite build (production) ─────────────────────────────────
 

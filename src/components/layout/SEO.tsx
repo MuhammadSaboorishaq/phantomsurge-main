@@ -34,7 +34,7 @@ export function SEO({ title, description, image, noIndex }: SEOProps) {
     setMeta('og:title', finalTitle, 'property')
     setMeta('og:description', finalDescription, 'property')
     setMeta('og:type', 'website', 'property')
-    if (finalImage) setMeta('og:image', finalImage, 'property')
+    if (finalImage) setMeta('og:image', new URL(finalImage, window.location.origin).href, 'property')
     setMeta('twitter:card', 'summary_large_image')
     setMeta('twitter:title', finalTitle)
     setMeta('twitter:description', finalDescription)
