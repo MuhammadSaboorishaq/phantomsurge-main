@@ -17,6 +17,7 @@ import settings from './routes/settings'
 import upload from './routes/upload'
 import bot from './routes/bot'
 import { contentTypeFor, readUpload } from './lib/storage'
+import { responseCache } from './lib/responseCache'
 
 const app = new Hono()
 
@@ -38,6 +39,8 @@ app.onError((err, c) => {
   console.error(`[error] ${c.req.method} ${c.req.path}: ${err.message.split('\n')[0]}`, cause ? `| cause: ${cause.code ?? ''} ${cause.message ?? ''}` : '')
   return c.json({ error: 'Internal Server Error' }, 500)
 })
+
+app.use('/api/*', responseCache)
 
 // ── API routes ────────────────────────────────────────────────────
 
@@ -72,10 +75,21 @@ app.get('/uploads/:name', async (c) => {
 
 // ── Serve Vite build (production) ─────────────────────────────────
 
-app.use('/*', serveStatic({ root: './dist' }))
+app.use(
+  '/*',
+  serveStatic({
+    root: './dist',
+    onFound: (_path, c) => {
+      const path = c.req.path
+      // Vite puts a content hash in every file name under /assets, so those never change.
+      // HTML must be revalidated so new deploys show up; other public files (images, videos) get a day.
+      c.header('Cache-Control', path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : path === '/' || path.endsWith('.html') ? 'no-cache' : 'public, max-age=86400')
+    },
+  }),
+)
 
 // SPA fallback — serve index.html for all non-API, non-static routes
-app.get('*', serveStatic({ root: './dist', path: 'index.html' }))
+app.get('*', serveStatic({ root: './dist', path: 'index.html', onFound: (_path, c) => c.header('Cache-Control', 'no-cache') }))
 
 // ── Start ─────────────────────────────────────────────────────────
 
